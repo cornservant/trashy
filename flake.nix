@@ -1,28 +1,34 @@
 {
-  description =
-    "Simple, fast, and featureful alternative to rm and trash-cli written in rust.";
+  description = "Simple, fast, and featureful alternative to rm and trash-cli written in rust.";
 
   inputs = {
-    nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
-    naersk = {
-      url = "github:nix-community/naersk/master";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
-    flake-utils.url = "github:numtide/flake-utils";
+    nixpkgs.url = "https://channels.nixos.org/nixpkgs-unstable/nixexprs.tar.zst";
   };
 
-  outputs = { self, nixpkgs, flake-utils, naersk }:
-    flake-utils.lib.eachDefaultSystem (system:
-      let
-        pkgs = import nixpkgs { inherit system; };
-        naersk-lib = pkgs.callPackage naersk { };
-      in {
-        defaultPackage = naersk-lib.buildPackage ./.;
-        devShell = with pkgs;
-          mkShell {
-            buildInputs =
-              [ cargo rustc rustfmt pre-commit rustPackages.clippy ];
-            RUST_SRC_PATH = rustPlatform.rustLibSrc;
-          };
-      });
+  outputs =
+    { self, nixpkgs }:
+    let
+      eachSystem = nixpkgs.lib.genAttrs nixpkgs.lib.systems.flakeExposed;
+      eachPkgs = f: eachSystem (system: f nixpkgs.legacyPackages.${system});
+    in
+    builtins.mapAttrs (_: eachPkgs) {
+      formatter = pkgs: pkgs.nixfmt;
+
+      devShells = pkgs: {
+        default = pkgs.mkShell {
+          packages = [
+            pkgs.rustc
+            pkgs.cargo
+            pkgs.rust-analyzer
+            pkgs.rustfmt
+            pkgs.clippy
+          ];
+        };
+      };
+
+      packages = pkgs: rec {
+        default = pkgs.callPackage ./nix/package.nix { };
+        trashy = default;
+      };
+    };
 }
