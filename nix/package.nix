@@ -19,13 +19,14 @@ rustPlatform.buildRustPackage {
 
   nativeBuildInputs = [ installShellFiles ];
 
-  cargoHash = "sha256-ZrkAJm0XxODZbQtLVjuiC8Kle+gcTHlyb18cL7FlDH8=";
+  cargoHash = "sha256-GkDISLm53CYrq6Y+l4QWikEUlxGgD9+k1VkHpIZVlWw=";
 
   postInstall = lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
     installShellCompletion --cmd trashy \
       --bash <($out/bin/trashy completions bash) \
       --fish <($out/bin/trashy completions fish) \
       --zsh <($out/bin/trashy completions zsh) \
+      --nushell <($out/bin/trashy completions nushell) \
 
     installManPage --name trashy.1 <($out/bin/trashy manpage)
   '';
