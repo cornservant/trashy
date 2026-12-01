@@ -6,8 +6,9 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use chrono::{Local, TimeZone};
 use clap::Parser;
+use jiff::tz::TimeZone;
+use jiff::{RoundMode, SpanRound, Timestamp, Unit, ZonedDateTime};
 use tabled::{
     settings::{object::Segment, width::Truncate, Alignment, Modify, Style},
     Table, Tabled,
@@ -273,15 +274,48 @@ pub fn item_lscolors(item: &TrashItem) -> Result<Option<lscolors::Style>> {
     }
 }
 
+fn local_timestamp(seconds: i64) -> ZonedDateTime {
+    Timestamp::constant(seconds, 0).to_zoned_datetime(TimeZone::system())
+}
+
 pub fn display_item_date(item: &TrashItem, time_display_mode: TimeDisplayMode) -> String {
-    let datetime = Local.timestamp(item.time_deleted, 0);
+    let datetime = local_timestamp(item.time_deleted);
     match time_display_mode {
         TimeDisplayMode::Precise => {
-            format!("{}", Local.timestamp(item.time_deleted, 0).format("%d/%m/%Y %H:%M"))
+            format!("{}", local_timestamp(item.time_deleted).strftime("%d/%m/%Y %H:%M"))
         }
         TimeDisplayMode::Imprecise => {
-            let humantime = chrono_humanize::HumanTime::from(datetime);
-            format!("{humantime}")
+            let units = [
+                Unit::Year,
+                Unit::Month,
+                Unit::Week,
+                Unit::Day,
+                Unit::Hour,
+                Unit::Minute,
+                Unit::Second,
+            ];
+            let now = ZonedDateTime::now();
+            let span = datetime - now.clone();
+            let lb = units
+                .iter()
+                .copied()
+                .skip_while(|unit| {
+                    span.round(
+                        SpanRound::new()
+                            .largest(Unit::Year)
+                            .smallest(*unit)
+                            .mode(RoundMode::Trunc)
+                            .relative(&now),
+                    )
+                    .unwrap()
+                    .is_zero()
+                })
+                .next()
+                .unwrap_or(Unit::Second);
+
+            let opt =
+                SpanRound::new().largest(lb).smallest(lb).relative(&now).mode(RoundMode::Trunc);
+            format!("{:?}", span.round(opt).unwrap())
         }
     }
 }

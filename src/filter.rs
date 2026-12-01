@@ -6,10 +6,12 @@ use std::{
 
 use aho_corasick::AhoCorasick;
 use anyhow::{anyhow, bail, Result};
-use chrono::{DateTime, Local, NaiveDate, TimeZone, Utc};
 use clap::{ArgAction, Parser, ValueEnum};
 
 use globset::{Glob, GlobSet, GlobSetBuilder};
+use jiff::{
+    Span, Timestamp, civil::DateTime, tz::TimeZone,
+};
 use regex::RegexSet;
 use trash::TrashItem;
 
@@ -82,7 +84,7 @@ pub struct FilterArgs {
 
 impl FilterArgs {
     pub fn to_filters(&self) -> Result<Filters> {
-        let now = Utc::now();
+        let now = Timestamp::now();
         let parse_time =
             |s| parse_time_filter(now, s).ok_or_else(|| anyhow!("Invalid duration or date"));
         let mut filters = Vec::new();
@@ -165,7 +167,9 @@ impl Filter {
             Filter::PatternSet(patterns) => {
                 patterns.is_match(&item.original_path().to_string_lossy())
             }
-            Filter::Time(time_filter) => time_filter.is_match(Utc.timestamp(item.time_deleted, 0)),
+            Filter::Time(time_filter) => {
+                time_filter.is_match(Timestamp::constant(item.time_deleted, 0))
+            }
             Filter::Directories(directories) => {
                 directories.iter().all(|p| item.original_path().starts_with(p))
             }
@@ -175,12 +179,12 @@ impl Filter {
 
 #[derive(Debug)]
 pub enum TimeFilter {
-    Before(DateTime<Utc>),
-    After(DateTime<Utc>),
+    Before(Timestamp),
+    After(Timestamp),
 }
 
 impl TimeFilter {
-    fn is_match(&self, datetime: DateTime<Utc>) -> bool {
+    fn is_match(&self, datetime: Timestamp) -> bool {
         match self {
             TimeFilter::Before(limit) => datetime < *limit,
             TimeFilter::After(limit) => datetime > *limit,
@@ -235,21 +239,20 @@ pub enum Match {
     Exact,
 }
 
-fn parse_time_filter(ref_time: DateTime<Utc>, s: &str) -> Option<DateTime<Utc>> {
-    humantime::parse_duration(s)
-        .ok()
-        .and_then(|duration| Some(ref_time - chrono::Duration::from_std(duration).ok()?))
-        .or_else(|| {
-            DateTime::parse_from_rfc3339(s)
-                .map(|dt| dt.into())
-                .ok()
-                .or_else(|| {
-                    NaiveDate::parse_from_str(s, "%F")
-                        .map(|nd| nd.and_hms(0, 0, 0))
-                        .ok()
-                        .and_then(|ndt| Local.from_local_datetime(&ndt).single())
-                })
-                .or_else(|| Local.datetime_from_str(s, "%F %T").ok())
-                .map(|dt| dt.into())
-        })
+fn parse_time_filter(ref_time: Timestamp, s: &str) -> Option<Timestamp> {
+    if let Ok(span) = s.parse::<Span>() {
+        return Some(ref_time - span);
+    }
+
+    if let Ok(ts) = s.parse::<Timestamp>() {
+        return Some(ts);
+    }
+
+    if let Ok(datetime) =
+        s.parse::<DateTime>().and_then(|date| date.to_zoned_datetime(TimeZone::system()))
+    {
+        return Some(datetime.timestamp())
+    }
+
+    None
 }
