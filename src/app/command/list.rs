@@ -8,7 +8,10 @@ use std::{
 
 use chrono::{Local, TimeZone};
 use clap::Parser;
-use tabled::{width::Truncate, Table, Tabled};
+use tabled::{
+    settings::{object::Segment, width::Truncate, Alignment, Modify, Style},
+    Table, Tabled,
+};
 
 use anyhow::{bail, Context, Result};
 use trash::TrashItem;
@@ -205,9 +208,8 @@ pub fn indexed_items_to_table<'a>(
         .rev();
     let mut table = Table::builder(items);
     if !use_table {
-        table.remove_columns();
+        table.clear();
     };
-    use tabled::{object::Segment, Alignment, Modify};
     let mut table = table.build();
     table.with(Modify::new(Segment::all()).with(Alignment::left()));
     if let Some((terminal_size::Width(width), _)) = terminal_size::terminal_size() {
@@ -216,9 +218,9 @@ pub fn indexed_items_to_table<'a>(
             .with(Modify::new(Segment::new(.., 2..)).with(Truncate::new(width - 30).suffix("...")));
     }
     if use_table {
-        table.with(tabled::Style::rounded());
+        table.with(Style::rounded());
     } else {
-        table.with(tabled::Style::empty());
+        table.with(Style::empty());
     }
     Ok(table)
 }
@@ -232,7 +234,7 @@ pub fn display_item(
     let mut displayed_path = utils::path::display(item.original_path().strip_prefix(base).unwrap());
     if cfg!(target_os = "linux") && color {
         if let Some(style) = item_lscolors(item)? {
-            let ansi_style = style.to_ansi_term_style();
+            let ansi_style = style.to_nu_ansi_term_style();
             displayed_path = ansi_style.paint(displayed_path).to_string();
         }
     }

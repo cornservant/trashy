@@ -211,7 +211,7 @@ impl PatternSet {
     }
 
     fn new_substring(patterns: impl Iterator<Item = impl AsRef<[u8]>>) -> PatternSet {
-        PatternSet::Substring(Box::new(AhoCorasick::new(patterns)))
+        PatternSet::Substring(Box::new(AhoCorasick::new(patterns).unwrap()))
     }
 
     fn new_glob(patterns: impl Iterator<Item = impl AsRef<str>>) -> Result<PatternSet> {
