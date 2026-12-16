@@ -17,7 +17,7 @@ rust-version = "1.70"
 
 [[bin]]
 path = "src/main.rs"
-name = "trashy"
+name = "trash"
 
 [dependencies]
 clap_mangen = "0.3.4"
