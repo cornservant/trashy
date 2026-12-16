@@ -19,6 +19,8 @@
           packages = [
             pkgs.rustc
             pkgs.cargo
+            pkgs.cargo-vet
+            pkgs.cargo-audit
             pkgs.rust-analyzer
             pkgs.rustfmt
             pkgs.clippy
