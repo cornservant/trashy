@@ -1,7 +1,7 @@
 use std::fmt;
 
-use ansi_term::Colour::Red;
+use nanocolor::Colorize;
 
 pub fn err_display(s: impl fmt::Display) {
-    eprintln!("{} {s}", Red.bold().paint("error:"));
+    eprintln!("{} {s}", "error:".red().bold());
 }

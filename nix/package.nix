@@ -19,7 +19,7 @@ rustPlatform.buildRustPackage {
 
   nativeBuildInputs = [ installShellFiles ];
 
-  cargoHash = "";
+  cargoHash = "sha256-T4JvuBbrcqiV6SZvJZ0bjbAmmOHgdyCL9IZDy+IqWGg=";
 
   postInstall = lib.optionalString (stdenv.buildPlatform.canExecute stdenv.hostPlatform) ''
     installShellCompletion --cmd trash \

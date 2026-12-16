@@ -1,5 +1,5 @@
 use std::borrow::Cow;
-use std::io::Write;
+use std::io::{IsTerminal, Write};
 use std::num::NonZeroU32;
 use std::{
     cmp, fs, io,
@@ -163,7 +163,7 @@ pub fn display_indexed_items<'a>(
     items: impl DoubleEndedIterator<Item = (u32, &'a TrashItem)> + ExactSizeIterator,
     config_args: &app::ConfigArgs,
 ) -> Result<()> {
-    let is_atty = atty::is(atty::Stream::Stdout);
+    let is_atty = std::io::stdin().is_terminal();
     display_indexed_items_with(
         items,
         config_args.color_status.merge(is_atty),
