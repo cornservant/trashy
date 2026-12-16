@@ -986,7 +986,6 @@ dependencies = [
  "globset",
  "jiff",
  "lscolors",
- "once_cell",
  "regex",
  "tabled",
  "terminal_size",

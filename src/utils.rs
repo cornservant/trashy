@@ -1,11 +1,10 @@
-use std::fs;
 use std::path::Path;
+use std::{fs, sync::LazyLock};
 
 use lscolors::{LsColors, Style};
-use once_cell::sync::Lazy;
 use trash::TrashItem;
 
-static LS_COLORS: Lazy<LsColors> = Lazy::new(|| LsColors::from_env().unwrap_or_default());
+static LS_COLORS: LazyLock<LsColors> = LazyLock::new(|| LsColors::from_env().unwrap_or_default());
 
 pub mod path {
     use super::*;
